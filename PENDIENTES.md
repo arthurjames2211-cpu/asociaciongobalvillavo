@@ -29,7 +29,7 @@ Nada de esto se inventó: está vacío en `datos.json` hasta que la asociación 
 - [ ] **Tarifa:** confirmar si la recolección es gratis a partir de 250 kg y cuánto cuesta por debajo de ese peso (el sitio no publica ninguna cifra hasta confirmarlo)
 - [ ] Confirmar la guía «Cómo reciclar» (es una guía general de separación; ajustar a lo que la asociación recibe)
 - [ ] Rutas: zonas, barrios, días, horarios, reciclador y teléfono (solo con autorización escrita)
-- [ ] Toneladas de cada mes (año, mes, aprovechadas y rechazo)
+- [x] Toneladas de cada mes: cargadas ene-oct 2025 y dic 2025-nov 2026 (falta noviembre 2025). Sin dato de rechazo.
 - [ ] Noticias con foto (el equipo quiere publicar una por semana, con archivo para que la gente las revise). Ver nota sobre cómo editarlas en el README
 - [ ] Galería de 6 a 8 fotos buenas y un video vertical corto (se grabarán en la visita de la próxima semana; las fotos actuales de las recicladoras salen borrosas o a contraluz)
 
@@ -54,3 +54,4 @@ Nada de esto se inventó: está vacío en `datos.json` hasta que la asociación 
 - [ ] Horario de atención de la bodega.
 - [ ] Las fotos del portafolio PDF tienen filtro tipo caricatura: no se usaron. Se usaron las fotos y videos reales de la carpeta.
 - [ ] Autorización de las personas que salen en las fotos y el video para publicarlas (Ley 1581).
+- [ ] Confirmar con la asociación: la tabla por material está en kilos y su fila de totales coincide con las toneladas (dic-25 = 104,7 t). Falta el dato de noviembre de 2025.

@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toneladas aprovechadas · Asociación Impacto Verde</title>
-<meta name="description" content="Gráfica mensual y total anual de las toneladas de material aprovechado.">
+<meta name="description" content="Toneladas de material que recuperamos cada mes y qué materiales son: cartón, plástico, vidrio, chatarra y más.">
 <meta name="theme-color" content="#0b3550">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_CO">
 <meta property="og:title" content="Toneladas aprovechadas · Asociación Impacto Verde">
-<meta property="og:description" content="Gráfica mensual y total anual de las toneladas de material aprovechado.">
+<meta property="og:description" content="Toneladas de material que recuperamos cada mes y qué materiales son: cartón, plástico, vidrio, chatarra y más.">
 <meta property="og:image" content="img/og-image.jpg">
 <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/styles.css?v=20261123">
+<link rel="stylesheet" href="css/styles.css?v=20261130">
 <script>try{var d=document.documentElement,t=localStorage.getItem('tam');if(t)d.dataset.tam=t;if(localStorage.getItem('contraste')==='1')d.classList.add('alto-contraste');}catch(e){}document.documentElement.classList.add('con-js');</script>
 </head>
 <body data-page="toneladas">
@@ -32,18 +32,54 @@
   <div class="contenedor">
     <div id="t-vacio"></div>
     <div id="t-contenido">
+      <div class="totales" id="t-kpis"></div>
+
+      <div class="grafica reveal">
+        <div class="grafica__cab"><h2>Cómo hemos crecido</h2></div>
+        <p class="grafica__sub">Toneladas aprovechadas cada mes, desde enero de 2025.</p>
+        <div id="t-linea"></div>
+        <p class="grafica__nota" id="t-linea-nota"></p>
+      </div>
+
       <div class="grafica reveal">
         <div class="grafica__cab">
           <h2>Toneladas aprovechadas por mes</h2>
           <div><label for="sel-anio" class="solo-lectores">Año</label><select id="sel-anio"></select></div>
         </div>
         <div id="t-barras"></div>
+        <p class="grafica__nota" id="t-anio-nota"></p>
       </div>
-      <div class="totales" id="t-totales"></div>
+
+      <div class="grafica reveal" id="t-mat" hidden>
+        <div class="grafica__cab">
+          <h2>¿Qué materiales recuperamos?</h2>
+          <div><label for="sel-periodo" class="solo-lectores">Periodo</label><select id="sel-periodo"></select></div>
+        </div>
+        <p class="grafica__sub" id="t-rank-sub"></p>
+        <div id="t-rank"></div>
+        <button type="button" class="btn btn--borde btn--chico" id="t-rank-mas" hidden></button>
+      </div>
+
+      <div class="grafica reveal" id="t-evo" hidden>
+        <div class="grafica__cab">
+          <h2>Mes a mes, material por material</h2>
+          <div><label for="sel-material" class="solo-lectores">Material</label><select id="sel-material"></select></div>
+        </div>
+        <p class="grafica__sub" id="t-evo-sub"></p>
+        <div id="t-evo-barras"></div>
+      </div>
+
       <details class="tarjeta tarjeta--plana" style="margin-top:1.4rem">
         <summary style="cursor:pointer;font:800 1rem var(--f-titulo);min-height:44px;display:flex;align-items:center">Ver los datos en tabla</summary>
-        <div class="tabla-caja" style="box-shadow:none;margin-top:1rem">
-          <table id="t-tabla"><caption class="solo-lectores">Toneladas por mes</caption><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Aprovechadas (t)</th><th scope="col" class="num">Rechazo (t)</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+        <h3 class="h3" style="margin:1rem 0 .6rem">Toneladas aprovechadas por mes</h3>
+        <div class="tabla-caja" style="box-shadow:none">
+          <table id="t-tabla"><caption class="solo-lectores">Toneladas aprovechadas por mes</caption><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Aprovechadas (t)</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+        </div>
+        <div id="t-tabla-mat-caja" hidden>
+          <h3 class="h3" style="margin:1.4rem 0 .6rem">Kilos por material y mes</h3>
+          <div class="tabla-caja tabla-caja--ancha" style="box-shadow:none">
+            <table id="t-tabla-mat"><caption class="solo-lectores">Kilos recuperados por material y por mes</caption><thead></thead><tbody></tbody><tfoot></tfoot></table>
+          </div>
         </div>
       </details>
     </div>
@@ -52,7 +88,7 @@
 
 </main>
 
-<script src="js/icons.js?v=20261123" defer></script>
-<script src="js/app.js?v=20261123" defer></script>
+<script src="js/icons.js?v=20261130" defer></script>
+<script src="js/app.js?v=20261130" defer></script>
 </body>
 </html>

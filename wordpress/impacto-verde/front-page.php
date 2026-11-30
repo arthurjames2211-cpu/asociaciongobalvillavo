@@ -17,7 +17,7 @@
       <div class="heroe__marco">
         <video class="heroe__video" autoplay muted loop playsinline preload="metadata" poster="<?php echo esc_url( IV_URI . 'img/fotos/fachada-mural.webp' ); ?>" width="720" height="1080" aria-hidden="true"><source src="<?php echo esc_url( IV_URI . 'video/fachada.mp4' ); ?>" type="video/mp4"></video>
       </div>
-      <img class="heroe__sello" src="<?php echo esc_url( IV_URI . 'img/logo-sm.png?v=20261123' ); ?>" width="200" height="200" alt="">
+      <img class="heroe__sello" src="<?php echo esc_url( IV_URI . 'img/logo-sm.png?v=20261130' ); ?>" width="200" height="200" alt="">
       <p class="heroe__pie"><span data-icon="map-pin"></span> Nuestra bodega en el barrio Industrial</p>
     </div>
   </div>

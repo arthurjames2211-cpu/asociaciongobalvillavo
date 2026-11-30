@@ -168,7 +168,7 @@
       <header class="cab" id="cabecera">
         <div class="cab__pill">
           <a class="marca" href="${url('index.html')}" aria-label="${esc(nombre())}, ir al inicio">
-            <img src="${url('img/logo-sm.png')}?v=20261123" width="48" height="48" alt="">
+            <img src="${url('img/logo-sm.png')}?v=20261130" width="48" height="48" alt="">
             <span class="marca__texto"><strong>${esc(nombre())}</strong>${e.ciudad ? `<small>${esc(e.ciudad)}</small>` : ''}</span>
           </a>
           <nav class="nav" id="menu-principal" aria-label="Principal"><ul>${nav}</ul></nav>
@@ -253,7 +253,7 @@
         <div class="contenedor">
           <div class="pie__grid">
             <div>
-              <div class="pie__marca"><img src="${url('img/logo-sm.png')}?v=20261123" width="66" height="66" alt="" loading="lazy"><strong>${esc(nombre())}</strong></div>
+              <div class="pie__marca"><img src="${url('img/logo-sm.png')}?v=20261130" width="66" height="66" alt="" loading="lazy"><strong>${esc(nombre())}</strong></div>
               <p>${e.lema ? esc(e.lema) : 'Reciclaje que cuida el ambiente y a las personas que lo hacen posible.'}</p>
             </div>
             <div>
@@ -374,7 +374,7 @@
     if (e.recicladores) cifras.push({ n: e.recicladores, t: 'Recicladores asociados' });
     if ((D.zonas || []).length) cifras.push({ n: D.zonas.length, t: 'Zonas atendidas' });
     const total = (D.toneladas || []).reduce((s, r) => s + (Number(r.aprovechadas) || 0), 0);
-    if (total > 0) cifras.push({ n: total, t: 'Toneladas aprovechadas', dec: total % 1 ? 1 : 0 });
+    if (total > 0) cifras.push({ n: Math.round(total), t: 'Toneladas aprovechadas desde 2025', dec: 0 });
     const sec = $('#sec-cifras');
     if (cifras.length) {
       caja.innerHTML = `<div class="cifras">${cifras.map((c, i) => `<div class="tarjeta tarjeta--plana cifra reveal" style="--d:${i * .1}s"><div class="cifra__num" data-cuenta="${c.n}" data-dec="${c.dec || 0}" data-sep="${c.sep === false ? 0 : 1}">0</div><div class="cifra__txt">${esc(c.t)}</div></div>`).join('')}</div>`;
@@ -525,39 +525,183 @@
       $('#t-vacio').innerHTML = vaciaPublica('chart-column', 'Aún no hemos publicado las toneladas aprovechadas. Cuando tengamos los primeros meses, las verás aquí.') + pend('toneladas');
       return;
     }
-    const anios = Array.from(new Set(datos.map((r) => Number(r.anio)))).sort((a, b) => b - a);
-    const sel = $('#sel-anio');
-    sel.innerHTML = anios.map((a) => `<option value="${a}">${a}</option>`).join('');
-    const pintar = () => {
-      const anio = Number(sel.value);
-      const porMes = Array.from({ length: 12 }, (_, i) => datos.filter((r) => Number(r.anio) === anio && Number(r.mes) === i + 1).reduce((s, r) => ({ a: s.a + (Number(r.aprovechadas) || 0), x: s.x + (Number(r.rechazo) || 0), hay: true }), { a: 0, x: 0, hay: false }));
-      const max = Math.max(...porMes.map((m) => m.a), 0);
-      // escala con marcas "redondas": 4 intervalos iguales con un paso agradable
+    const MES = (i) => MESES[i][0].toUpperCase() + MESES[i].slice(1);
+    const ABR = (i) => MESES[i].slice(0, 3);
+    const nk = (v) => nf(v, Number.isInteger(v) ? 0 : 1);
+
+    /* serie continua mes a mes (un mes sin dato queda en blanco, no en cero) */
+    const mapa = new Map();
+    datos.forEach((r) => { const k = Number(r.anio) * 12 + Number(r.mes) - 1; mapa.set(k, (mapa.get(k) || 0) + (Number(r.aprovechadas) || 0)); });
+    const ks = [...mapa.keys()].sort((a, b) => a - b);
+    const serie = [];
+    for (let k = ks[0]; k <= ks[ks.length - 1]; k++) serie.push({ k, anio: Math.floor(k / 12), m: k % 12, v: mapa.has(k) ? mapa.get(k) : null });
+    const con = serie.filter((s) => s.v != null);
+    const prim = con[0]; const ult = con[con.length - 1];
+    const sinDato = serie.filter((s) => s.v == null);
+
+    /* escala con marcas "redondas": 4 intervalos iguales */
+    const escala = (max) => {
       let paso = 1;
-      outer: for (let k = -2; k <= 7; k++) { for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) { const c = m * Math.pow(10, k); if (c * 4 >= max) { paso = c; break outer; } } }
-      const tope = paso * 4;
-      const decEje = paso < 1 ? (paso < 0.1 ? 2 : 1) : (Math.abs(paso - Math.round(paso)) > 1e-9 ? 1 : 0);
-      const ejes = [4, 3, 2, 1, 0].map((i) => `<span>${nf(paso * i, decEje)}</span>`).join('');
-      const barras = porMes.map((m, i) => {
-        const h = m.hay ? (m.a / tope) * 100 : 0;
-        const etiq = m.hay ? `${MESES[i][0].toUpperCase() + MESES[i].slice(1)}: ${nf(m.a, 1)} toneladas aprovechadas` : `${MESES[i][0].toUpperCase() + MESES[i].slice(1)}: sin datos`;
-        return `<div class="barra" role="img" aria-label="${etiq}" tabindex="0" title="${etiq}"><span class="rel" data-h="${h}"></span>${m.hay ? `<b style="--h:${h}%">${nf(m.a, 1)}</b>` : ''}</div>`;
-      }).join('');
-      const abr = MESES.map((m) => m.slice(0, 3));
-      $('#t-barras').innerHTML = `<div class="barras" id="barras-js"><div class="barras__eje" aria-hidden="true">${ejes}</div><div class="barras__area">${barras}</div><div class="barras__meses" aria-hidden="true">${abr.map((m) => `<span>${m}</span>`).join('')}</div></div>`;
-      const totA = porMes.reduce((s, m) => s + m.a, 0); const totX = porMes.reduce((s, m) => s + m.x, 0);
-      const meses = porMes.filter((m) => m.hay).length;
-      const hayX = porMes.some((m) => m.x > 0);
-      $('#t-totales').innerHTML =
-        `<div class="total"><b>${nf(totA, 1)} t</b><span>Total aprovechado en ${anio}</span></div>` +
-        `<div class="total"><b>${meses}</b><span>${meses === 1 ? 'mes reportado' : 'meses reportados'}</span></div>` +
-        (hayX ? `<div class="total"><b>${nf(totX, 1)} t</b><span>Material de rechazo en ${anio}</span></div><div class="total"><b>${nf((totA / (totA + totX)) * 100, 0)} %</b><span>Aprovechado frente al total recibido</span></div>` : '');
-      $('#t-tabla tbody').innerHTML = porMes.map((m, i) => m.hay ? `<tr><th scope="row">${MESES[i][0].toUpperCase() + MESES[i].slice(1)}</th><td class="num">${nf(m.a, 1)}</td><td class="num">${hayX ? nf(m.x, 1) : '—'}</td></tr>` : '').join('');
-      $('#t-tabla tfoot').innerHTML = `<tr><td>Total ${anio}</td><td class="num">${nf(totA, 1)}</td><td class="num">${hayX ? nf(totX, 1) : '—'}</td></tr>`;
-      animarBarras();
+      outer: for (let k = -2; k <= 8; k++) { for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) { const c = m * Math.pow(10, k); if (c * 4 >= max) { paso = c; break outer; } } }
+      const dec = paso < 1 ? (paso < 0.1 ? 2 : 1) : (Math.abs(paso - Math.round(paso)) > 1e-9 ? 1 : 0);
+      return { paso, tope: paso * 4, dec };
     };
-    sel.addEventListener('change', pintar);
-    pintar();
+
+    /* globo de información al pasar el mouse, tocar o enfocar con teclado */
+    let globo = $('#globo-datos');
+    if (!globo) { document.body.insertAdjacentHTML('beforeend', '<div class="globo" id="globo-datos" role="status" aria-live="polite" hidden></div>'); globo = $('#globo-datos'); }
+    const ocultar = () => { globo.hidden = true; };
+    const mostrar = (el) => {
+      const [t, v] = el.dataset.tip.split('|');
+      globo.innerHTML = `<b>${esc(t)}</b><span>${esc(v || '')}</span>`;
+      globo.hidden = false;
+      const ref = (el.querySelector('.pt') || el).getBoundingClientRect();
+      const w = globo.offsetWidth; const h = globo.offsetHeight;
+      let x = ref.left + ref.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+      let y = ref.top - h - 10; if (y < 8) y = ref.bottom + 10;
+      globo.style.left = x + 'px'; globo.style.top = y + 'px';
+    };
+    cont.addEventListener('pointerover', (e) => { const t = e.target.closest('[data-tip]'); if (t) mostrar(t); });
+    cont.addEventListener('pointerout', (e) => { if (e.target.closest('[data-tip]')) ocultar(); });
+    cont.addEventListener('focusin', (e) => { const t = e.target.closest('[data-tip]'); if (t) mostrar(t); });
+    cont.addEventListener('focusout', ocultar);
+    window.addEventListener('scroll', ocultar, { passive: true });
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-tip]')) ocultar(); });
+
+    /* barras verticales (12 columnas): sirve para el año y para cada material */
+    const barras = (vals, etiq, nombres, unidad, dec) => {
+      const f = (v) => (dec === 'auto' ? nk(v) : nf(v, dec));
+      const n = vals.length;
+      const { paso, tope, dec: decEje } = escala(Math.max(...vals.map((v) => v || 0), 0));
+      const ejes = [4, 3, 2, 1, 0].map((i) => `<span>${nf(paso * i, decEje)}</span>`).join('');
+      const cols = vals.map((v, i) => {
+        const hay = v != null;
+        const h = hay ? (v / tope) * 100 : 0;
+        const txt = hay ? `${nombres[i]}: ${f(v)} ${unidad}` : `${nombres[i]}: sin dato`;
+        return `<div class="barra" role="img" aria-label="${esc(txt)}" tabindex="0" data-tip="${esc(nombres[i])}|${hay ? esc(f(v) + ' ' + unidad) : 'sin dato'}"><span class="rel" data-h="${h}"></span>${hay ? `<b style="--h:${h}%">${f(v)}</b>` : ''}</div>`;
+      }).join('');
+      return `<div class="barras" style="--n:${n};--eje:${unidad === 'kg' ? '62px' : '44px'}"><div class="barras__eje" aria-hidden="true">${ejes}</div><div class="barras__area">${cols}</div><div class="barras__meses" aria-hidden="true">${etiq.map((m) => `<span>${m}</span>`).join('')}</div></div>`;
+    };
+
+    /* ---------- cifras clave ---------- */
+    const mats = (D.materiales && D.materiales.items) || [];
+    const d0 = D.materiales && D.materiales.desde;
+    const nm = mats.length ? mats[0].kg.length : 0;
+    const mesesMat = nm ? Array.from({ length: nm }, (_, i) => { const k = d0.anio * 12 + d0.mes - 1 + i; return { anio: Math.floor(k / 12), m: k % 12 }; }) : [];
+    const ult12 = con.slice(-12).reduce((s, x) => s + x.v, 0);
+    const kpis = [
+      { b: `${nf(ult.v, 1)} t`, s: `aprovechadas en ${MESES[ult.m]} de ${ult.anio}` },
+      { b: `${nf(ult12, 0)} t`, s: `en los últimos ${Math.min(12, con.length)} meses` },
+      { b: `${nf(ult.v / prim.v, 1)} veces`, s: `lo que recuperábamos en ${MESES[prim.m]} de ${prim.anio}` },
+    ];
+    if (nm) {
+      const iU = mesesMat.findIndex((x) => x.anio === ult.anio && x.m === ult.m);
+      if (iU >= 0) {
+        const tot = mats.reduce((s, it) => s + (it.kg[iU] || 0), 0);
+        const top = mats.slice().sort((a, b) => (b.kg[iU] || 0) - (a.kg[iU] || 0))[0];
+        if (tot > 0) kpis.push({ b: `${nf(((top.kg[iU] || 0) / tot) * 100, 0)} %`, s: `de lo recuperado en ${MESES[ult.m]} fue ${top.nombre.toLowerCase()}` });
+      }
+    }
+    $('#t-kpis').innerHTML = kpis.map((k) => `<div class="total"><b>${k.b}</b><span>${esc(k.s)}</span></div>`).join('');
+
+    /* ---------- línea: crecimiento mes a mes ---------- */
+    const dibujarLinea = () => {
+      const caja = $('#t-linea');
+      const W = Math.max(300, Math.floor(caja.clientWidth || 700)); const est = W < 520; const H = est ? 250 : 320;
+      const mg = { l: est ? 40 : 46, r: 18, t: 28, b: 30 };
+      const { paso, tope, dec } = escala(Math.max(...con.map((s) => s.v)));
+      const n = serie.length; const iw = W - mg.l - mg.r; const ih = H - mg.t - mg.b;
+      const X = (i) => mg.l + (n > 1 ? (i * iw) / (n - 1) : iw / 2); const Y = (v) => mg.t + ih - (v / tope) * ih;
+      const paso_x = n > 1 ? iw / (n - 1) : iw;
+      const rejilla = [0, 1, 2, 3, 4].map((i) => { const y = Y(paso * i); return `<line class="rej" x1="${mg.l}" x2="${W - mg.r}" y1="${y}" y2="${y}"/><text class="eje" x="${mg.l - 8}" y="${y + 4}" text-anchor="end">${nf(paso * i, dec)}</text>`; }).join('');
+      const tramos = []; let cur = [];
+      serie.forEach((s, i) => { if (s.v == null) { if (cur.length) tramos.push(cur); cur = []; } else cur.push(i); });
+      if (cur.length) tramos.push(cur);
+      const base = Y(0);
+      const todos = tramos.flat().map((i) => `${X(i).toFixed(1)},${Y(serie[i].v).toFixed(1)}`);
+      const area = todos.length ? `<path class="area" d="M${X(tramos[0][0]).toFixed(1)},${base} L${todos.join(' L')} L${X(tramos[tramos.length - 1].slice(-1)[0]).toFixed(1)},${base} Z"/>` : '';
+      const lineas = area + tramos.map((t) => `<path class="linea" d="M${t.map((i) => `${X(i).toFixed(1)},${Y(serie[i].v).toFixed(1)}`).join(' L')}"/>`).join('');
+      const puentes = tramos.slice(1).map((t, j) => { const a = tramos[j][tramos[j].length - 1]; const b = t[0]; return `<path class="puente" d="M${X(a).toFixed(1)},${Y(serie[a].v).toFixed(1)} L${X(b).toFixed(1)},${Y(serie[b].v).toFixed(1)}"/>`; }).join('');
+      const eti = serie.map((s, i) => ((est ? s.m % 6 === 0 : s.m % 3 === 0) ? `<text class="eje" x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${ABR(s.m)} ${String(s.anio).slice(2)}</text>` : '')).join('');
+      const cols = serie.map((s, i) => {
+        const tip = `${MES(s.m)} de ${s.anio}|${s.v != null ? nf(s.v, 1) + ' toneladas' : 'sin dato'}`;
+        return `<g class="col" tabindex="0" role="img" aria-label="${esc(tip.replace('|', ': '))}" data-tip="${esc(tip)}"><rect class="hit" x="${(X(i) - paso_x / 2).toFixed(1)}" y="${mg.t}" width="${paso_x.toFixed(1)}" height="${ih}"/><line class="cruz" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${mg.t}" y2="${base}"/>${s.v != null ? `<circle class="pt" cx="${X(i).toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="4.5"/>` : ''}</g>`;
+      }).join('');
+      const iP = serie.indexOf(con[0]); const iU = serie.indexOf(con[con.length - 1]);
+      const dir = `<text class="dato" x="${X(iP).toFixed(1)}" y="${(Y(prim.v) - 12).toFixed(1)}" text-anchor="start">${nf(prim.v, 1)} t</text><text class="dato" x="${X(iU).toFixed(1)}" y="${(Y(ult.v) - 12).toFixed(1)}" text-anchor="end">${nf(ult.v, 1)} t</text>`;
+      const resumen = `Toneladas aprovechadas por mes: de ${nf(prim.v, 1)} en ${MESES[prim.m]} de ${prim.anio} a ${nf(ult.v, 1)} en ${MESES[ult.m]} de ${ult.anio}.`;
+      caja.innerHTML = `<svg class="linea-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="${esc(resumen)}">${rejilla}${lineas}${puentes}${eti}${dir}${cols}</svg>`;
+      if (!sinMovimiento) { $$('.linea', caja).forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)'; requestAnimationFrame(() => { p.style.strokeDashoffset = 0; }); }); }
+    };
+    $('#t-linea-nota').textContent = sinDato.length ? `${sinDato.map((s) => `${MES(s.m)} de ${s.anio}`).join(' y ')} ${sinDato.length > 1 ? 'no tienen' : 'no tiene'} dato todavía; la línea punteada une el mes anterior con el siguiente.` : '';
+    dibujarLinea();
+    let anchoPrev = $('#t-linea').clientWidth; let tmr;
+    window.addEventListener('resize', () => { clearTimeout(tmr); tmr = setTimeout(() => { const w = $('#t-linea').clientWidth; if (Math.abs(w - anchoPrev) > 8) { anchoPrev = w; dibujarLinea(); } }, 160); });
+
+    /* ---------- barras por año ---------- */
+    const anios = Array.from(new Set(serie.map((s) => s.anio))).sort((a, b) => b - a);
+    const selA = $('#sel-anio');
+    selA.innerHTML = anios.map((a) => `<option value="${a}">${a}</option>`).join('');
+    const pintarAnio = () => {
+      const anio = Number(selA.value);
+      const vals = Array.from({ length: 12 }, (_, i) => { const x = serie.find((s) => s.anio === anio && s.m === i); return x ? x.v : null; });
+      $('#t-barras').innerHTML = barras(vals, MESES.map((m, i) => ABR(i)), MESES.map((m, i) => `${MES(i)} de ${anio}`), 't', 1);
+      const rep = vals.filter((v) => v != null); const tot = rep.reduce((s, v) => s + v, 0);
+      $('#t-anio-nota').innerHTML = `Total ${anio}: <b>${nf(tot, 1)} toneladas</b> en ${rep.length} ${rep.length === 1 ? 'mes' : 'meses'} con dato.`;
+      $('#t-tabla tbody').innerHTML = serie.slice().reverse().filter((s) => s.v != null).map((s) => `<tr><th scope="row">${MES(s.m)} ${s.anio}</th><td class="num">${nf(s.v, 1)}</td></tr>`).join('');
+      $('#t-tabla tfoot').innerHTML = `<tr><td>Total reportado</td><td class="num">${nf(con.reduce((s, x) => s + x.v, 0), 1)}</td></tr>`;
+      animarBarras($('.barras', $('#t-barras')));
+    };
+    selA.addEventListener('change', pintarAnio);
+    selA.value = String(ult.anio);
+    pintarAnio();
+
+    if (!nm) return;
+
+    /* ---------- materiales: ranking ---------- */
+    $('#t-mat').hidden = false; $('#t-evo').hidden = false; $('#t-tabla-mat-caja').hidden = false;
+    const selP = $('#sel-periodo');
+    selP.innerHTML = `<option value="todo">Los ${nm} meses juntos</option>` + mesesMat.map((x, i) => `<option value="${i}">${MES(x.m)} ${x.anio}</option>`).reverse().join('');
+    selP.value = String(nm - 1);
+    let verTodos = false;
+    const btnMas = $('#t-rank-mas');
+    const pintarRank = () => {
+      const v = selP.value;
+      const valor = (it) => (v === 'todo' ? it.kg.reduce((s, x) => s + (x || 0), 0) : (it.kg[Number(v)] || 0));
+      const lista = mats.map((it) => ({ n: it.nombre, v: valor(it) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+      const total = lista.reduce((s, x) => s + x.v, 0); const max = lista[0] ? lista[0].v : 1;
+      const ver = verTodos ? lista : lista.slice(0, 10);
+      const per = v === 'todo' ? `de ${MESES[mesesMat[0].m]} de ${mesesMat[0].anio} a ${MESES[mesesMat[nm - 1].m]} de ${mesesMat[nm - 1].anio}` : `en ${MESES[mesesMat[Number(v)].m]} de ${mesesMat[Number(v)].anio}`;
+      $('#t-rank-sub').innerHTML = `Kilos recuperados ${per}: <b>${nf(total, 0)} kg</b> (${nf(total / 1000, 1)} toneladas).`;
+      $('#t-rank').innerHTML = `<ol class="rank">${ver.map((x) => { const p = (x.v / total) * 100; return `<li><div class="rank__top"><span class="rank__n">${esc(x.n)}</span><span class="rank__v">${nk(x.v)} kg <small>· ${p < 1 ? 'menos de 1' : nf(p, 0)} %</small></span></div><div class="rank__bar" aria-hidden="true"><span style="--w:${((x.v / max) * 100).toFixed(1)}%"></span></div></li>`; }).join('')}</ol>`;
+      btnMas.hidden = lista.length <= 10;
+      btnMas.textContent = verTodos ? 'Ver solo los 10 principales' : `Ver los ${lista.length} materiales`;
+      btnMas.setAttribute('aria-expanded', verTodos);
+    };
+    selP.addEventListener('change', pintarRank);
+    btnMas.addEventListener('click', () => { verTodos = !verTodos; pintarRank(); });
+    pintarRank();
+
+    /* ---------- materiales: mes a mes ---------- */
+    const suma = (it) => it.kg.reduce((s, x) => s + (x || 0), 0);
+    const orden = mats.slice().sort((a, b) => suma(b) - suma(a));
+    const selM = $('#sel-material');
+    selM.innerHTML = orden.map((it) => `<option value="${esc(it.nombre)}">${esc(it.nombre)}</option>`).join('');
+    const pintarEvo = () => {
+      const it = mats.find((x) => x.nombre === selM.value) || orden[0];
+      const etiq = mesesMat.map((x) => ABR(x.m)); const nombres = mesesMat.map((x) => `${MES(x.m)} de ${x.anio}`);
+      $('#t-evo-sub').innerHTML = `Kilos de <b>${esc(it.nombre.toLowerCase())}</b> cada mes, de ${MESES[mesesMat[0].m]} de ${mesesMat[0].anio} a ${MESES[mesesMat[nm - 1].m]} de ${mesesMat[nm - 1].anio}.`;
+      $('#t-evo-barras').innerHTML = barras(it.kg.map((x) => (x == null ? null : x)), etiq, nombres, 'kg', 'auto');
+      animarBarras($('.barras', $('#t-evo-barras')));
+    };
+    selM.addEventListener('change', pintarEvo);
+    pintarEvo();
+
+    /* ---------- tabla de materiales ---------- */
+    $('#t-tabla-mat thead').innerHTML = `<tr><th scope="col">Material</th>${mesesMat.map((x) => `<th scope="col" class="num">${ABR(x.m)} ${String(x.anio).slice(2)}</th>`).join('')}<th scope="col" class="num">Total</th></tr>`;
+    $('#t-tabla-mat tbody').innerHTML = orden.map((it) => `<tr><th scope="row">${esc(it.nombre)}</th>${it.kg.map((x) => `<td class="num">${x == null ? '—' : nk(x)}</td>`).join('')}<td class="num"><b>${nk(suma(it))}</b></td></tr>`).join('');
+    $('#t-tabla-mat tfoot').innerHTML = `<tr><td>Total</td>${mesesMat.map((x, i) => `<td class="num">${nk(mats.reduce((s, it) => s + (it.kg[i] || 0), 0))}</td>`).join('')}<td class="num">${nk(mats.reduce((s, it) => s + suma(it), 0))}</td></tr>`;
+    observarReveal();
   };
 
   paginas.noticias = function () {
@@ -679,8 +823,8 @@
     requestAnimationFrame(paso);
   }
   function activarCuentas(directo) { if (directo) $$('[data-cuenta]').forEach(contar); }
-  function animarBarras() {
-    const caja = $('#barras-js'); if (!caja) return;
+  function animarBarras(caja) {
+    caja = caja || $('#barras-js'); if (!caja) return;
     const poner = () => { $$('.rel', caja).forEach((b, i) => { setTimeout(() => { b.style.height = b.dataset.h + '%'; }, sinMovimiento ? 0 : i * 60); }); caja.classList.add('dibujada'); };
     if (!('IntersectionObserver' in window) || sinMovimiento) { poner(); return; }
     const o = new IntersectionObserver((en) => { if (en[0].isIntersecting) { poner(); o.disconnect(); } }, { threshold: 0.3 });

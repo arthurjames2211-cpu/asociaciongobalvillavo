@@ -12,18 +12,54 @@
   <div class="contenedor">
     <div id="t-vacio"></div>
     <div id="t-contenido">
+      <div class="totales" id="t-kpis"></div>
+
+      <div class="grafica reveal">
+        <div class="grafica__cab"><h2>Cómo hemos crecido</h2></div>
+        <p class="grafica__sub">Toneladas aprovechadas cada mes, desde enero de 2025.</p>
+        <div id="t-linea"></div>
+        <p class="grafica__nota" id="t-linea-nota"></p>
+      </div>
+
       <div class="grafica reveal">
         <div class="grafica__cab">
           <h2>Toneladas aprovechadas por mes</h2>
           <div><label for="sel-anio" class="solo-lectores">Año</label><select id="sel-anio"></select></div>
         </div>
         <div id="t-barras"></div>
+        <p class="grafica__nota" id="t-anio-nota"></p>
       </div>
-      <div class="totales" id="t-totales"></div>
+
+      <div class="grafica reveal" id="t-mat" hidden>
+        <div class="grafica__cab">
+          <h2>¿Qué materiales recuperamos?</h2>
+          <div><label for="sel-periodo" class="solo-lectores">Periodo</label><select id="sel-periodo"></select></div>
+        </div>
+        <p class="grafica__sub" id="t-rank-sub"></p>
+        <div id="t-rank"></div>
+        <button type="button" class="btn btn--borde btn--chico" id="t-rank-mas" hidden></button>
+      </div>
+
+      <div class="grafica reveal" id="t-evo" hidden>
+        <div class="grafica__cab">
+          <h2>Mes a mes, material por material</h2>
+          <div><label for="sel-material" class="solo-lectores">Material</label><select id="sel-material"></select></div>
+        </div>
+        <p class="grafica__sub" id="t-evo-sub"></p>
+        <div id="t-evo-barras"></div>
+      </div>
+
       <details class="tarjeta tarjeta--plana" style="margin-top:1.4rem">
         <summary style="cursor:pointer;font:800 1rem var(--f-titulo);min-height:44px;display:flex;align-items:center">Ver los datos en tabla</summary>
-        <div class="tabla-caja" style="box-shadow:none;margin-top:1rem">
-          <table id="t-tabla"><caption class="solo-lectores">Toneladas por mes</caption><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Aprovechadas (t)</th><th scope="col" class="num">Rechazo (t)</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+        <h3 class="h3" style="margin:1rem 0 .6rem">Toneladas aprovechadas por mes</h3>
+        <div class="tabla-caja" style="box-shadow:none">
+          <table id="t-tabla"><caption class="solo-lectores">Toneladas aprovechadas por mes</caption><thead><tr><th scope="col">Mes</th><th scope="col" class="num">Aprovechadas (t)</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+        </div>
+        <div id="t-tabla-mat-caja" hidden>
+          <h3 class="h3" style="margin:1.4rem 0 .6rem">Kilos por material y mes</h3>
+          <div class="tabla-caja tabla-caja--ancha" style="box-shadow:none">
+            <table id="t-tabla-mat"><caption class="solo-lectores">Kilos recuperados por material y por mes</caption><thead></thead><tbody></tbody><tfoot></tfoot></table>
+          </div>
         </div>
       </details>
     </div>
